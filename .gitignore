@@ -12,3 +12,5 @@ mlruns/
 *.cbm
 *.txt
 *.csv
+*.png
+*.html
