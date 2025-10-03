@@ -1,0 +1,245 @@
+{
+  "metadata": {
+    "notebook_version": "1.0",
+    "created_at": "2025-01-15T10:30:00"
+  },
+  "config": {
+    "target_column": "is_fraud",
+    "optuna_trials": 10,
+    "cv_folds": 5,
+    "task_type": "CPU"
+  },
+  "data_info": {
+    "train_size": 50000,
+    "val_size": 10000,
+    "train_fraud_rate": 0.01,
+    "train_fraud_count": 500,
+    "val_fraud_rate": 0.01,
+    "val_fraud_count": 100
+  },
+  "features": {
+    "total": 12,
+    "categorical": ["merchant_category", "device_type", "country_code"],
+    "numerical": ["amount", "hour", "day_of_week", "is_weekend", "time_since_last_txn_hours", "avg_amount_last_7d"],
+    "categorical_count": 3,
+    "numerical_count": 9,
+    "cardinality": {
+      "merchant_category": 7,
+      "device_type": 4,
+      "country_code": 5
+    }
+  },
+  "imbalance": {
+    "scale_pos_weight": 99.0,
+    "ratio": "99.00:1",
+    "strategy": "scale_pos_weight"
+  },
+  "optimization": {
+    "n_trials": 10,
+    "best_cv_score": 0.8542,
+    "metric_optimized": "AUC-PR",
+    "cv_folds": 5,
+    "best_params": {
+      "depth": 6,
+      "learning_rate": 0.05,
+      "iterations": 500
+    }
+  },
+  "model_info": {
+    "model_path": "catboost_fraud_model.cbm",
+    "mlflow_run_id": "abc123def456789",
+    "mlflow_experiment_id": "1",
+    "optimal_f1_threshold": 0.4523,
+    "training_completed_at": "2025-01-15T11:00:00",
+    "n_train_samples": 50000,
+    "n_val_samples": 10000
+  },
+  "metrics": {
+    "auc_roc": 0.9654,
+    "auc_pr": 0.8542,
+    "mcc": 0.7234,
+    "kappa": 0.6823,
+    "balanced_accuracy": 0.9123,
+    "geometric_mean": 0.8876,
+    "f2_score": 0.8456
+  },
+  "thresholds": [
+    {
+      "threshold": 0.1,
+      "mcc": 0.6234,
+      "f2_score": 0.8123,
+      "recall": 0.95,
+      "precision": 0.12,
+      "geometric_mean": 0.8456,
+      "fraud_detected": 95,
+      "total_alerts": 791
+    },
+    {
+      "threshold": 0.2,
+      "mcc": 0.6834,
+      "f2_score": 0.8356,
+      "recall": 0.92,
+      "precision": 0.18,
+      "geometric_mean": 0.8634,
+      "fraud_detected": 92,
+      "total_alerts": 511
+    },
+    {
+      "threshold": 0.3,
+      "mcc": 0.7123,
+      "f2_score": 0.8512,
+      "recall": 0.89,
+      "precision": 0.24,
+      "geometric_mean": 0.8756,
+      "fraud_detected": 89,
+      "total_alerts": 370
+    },
+    {
+      "threshold": 0.42,
+      "mcc": 0.7234,
+      "f2_score": 0.8456,
+      "recall": 0.85,
+      "precision": 0.32,
+      "geometric_mean": 0.8876,
+      "fraud_detected": 85,
+      "total_alerts": 265
+    },
+    {
+      "threshold": 0.5,
+      "mcc": 0.7156,
+      "f2_score": 0.8312,
+      "recall": 0.82,
+      "precision": 0.38,
+      "geometric_mean": 0.8923,
+      "fraud_detected": 82,
+      "total_alerts": 215
+    },
+    {
+      "threshold": 0.6,
+      "mcc": 0.6923,
+      "f2_score": 0.8123,
+      "recall": 0.78,
+      "precision": 0.45,
+      "geometric_mean": 0.8934,
+      "fraud_detected": 78,
+      "total_alerts": 173
+    },
+    {
+      "threshold": 0.7,
+      "mcc": 0.6634,
+      "f2_score": 0.7856,
+      "recall": 0.73,
+      "precision": 0.52,
+      "geometric_mean": 0.8912,
+      "fraud_detected": 73,
+      "total_alerts": 140
+    },
+    {
+      "threshold": 0.8,
+      "mcc": 0.6234,
+      "f2_score": 0.7456,
+      "recall": 0.67,
+      "precision": 0.61,
+      "geometric_mean": 0.8834,
+      "fraud_detected": 67,
+      "total_alerts": 109
+    },
+    {
+      "threshold": 0.9,
+      "mcc": 0.5723,
+      "f2_score": 0.6912,
+      "recall": 0.58,
+      "precision": 0.72,
+      "geometric_mean": 0.8712,
+      "fraud_detected": 58,
+      "total_alerts": 80
+    },
+    {
+      "threshold": 0.95,
+      "mcc": 0.5123,
+      "f2_score": 0.6234,
+      "recall": 0.48,
+      "precision": 0.81,
+      "geometric_mean": 0.8512,
+      "fraud_detected": 48,
+      "total_alerts": 59
+    }
+  ],
+  "recall_targets": [
+    {
+      "target_recall": 0.70,
+      "threshold": 0.7234,
+      "fraud_detected": 70,
+      "fraud_missed": 30,
+      "total_alerts": 145,
+      "precision": 48.28,
+      "precision_pct": 48.28,
+      "alerts_per_1000_txns": 14.5
+    },
+    {
+      "target_recall": 0.80,
+      "threshold": 0.5634,
+      "fraud_detected": 80,
+      "fraud_missed": 20,
+      "total_alerts": 198,
+      "precision": 40.40,
+      "precision_pct": 40.40,
+      "alerts_per_1000_txns": 19.8
+    },
+    {
+      "target_recall": 0.90,
+      "threshold": 0.3423,
+      "fraud_detected": 90,
+      "fraud_missed": 10,
+      "total_alerts": 412,
+      "precision": 21.84,
+      "precision_pct": 21.84,
+      "alerts_per_1000_txns": 41.2
+    },
+    {
+      "target_recall": 0.95,
+      "threshold": 0.1923,
+      "fraud_detected": 95,
+      "fraud_missed": 5,
+      "total_alerts": 678,
+      "precision": 14.01,
+      "precision_pct": 14.01,
+      "alerts_per_1000_txns": 67.8
+    },
+    {
+      "target_recall": 0.99,
+      "threshold": 0.0523,
+      "fraud_detected": 99,
+      "fraud_missed": 1,
+      "total_alerts": 1234,
+      "precision": 8.02,
+      "precision_pct": 8.02,
+      "alerts_per_1000_txns": 123.4
+    }
+  ],
+  "best_thresholds": {
+    "mcc": {
+      "threshold": 0.42,
+      "mcc": 0.7234,
+      "recall": 0.85,
+      "precision": 0.32,
+      "f2_score": 0.8456
+    }
+  },
+  "feature_importance": [
+    {"feature": "amount", "importance": 23.45},
+    {"feature": "hour", "importance": 18.32},
+    {"feature": "time_since_last_txn_hours", "importance": 15.67},
+    {"feature": "merchant_category", "importance": 12.89},
+    {"feature": "avg_amount_last_7d", "importance": 9.45},
+    {"feature": "day_of_week", "importance": 7.23},
+    {"feature": "device_type", "importance": 5.67},
+    {"feature": "is_weekend", "importance": 4.12},
+    {"feature": "country_code", "importance": 3.20}
+  ],
+  "images": {
+    "dashboard": null,
+    "feature_importance": null,
+    "shap": null
+  }
+}
