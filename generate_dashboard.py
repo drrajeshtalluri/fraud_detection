@@ -43,6 +43,7 @@ def generate_dashboard():
     best_thresholds = data.get("best_thresholds", {})
     feature_importance = data.get("feature_importance", [])
     images = data.get("images", {})
+    cost_benefit = data.get("cost_benefit", [])
 
     # Generate HTML
     html_content = f"""<!DOCTYPE html>
@@ -93,9 +94,11 @@ def generate_dashboard():
                         <p class="text-gray-400 text-sm">CatBoost - Production Dashboard</p>
                     </div>
                 </div>
-                <div class="text-right text-sm text-gray-400">
-                    <div>Generated: {metadata.get('created_at', 'N/A')[:19].replace('T', ' ')}</div>
-                    {"<div class='text-xs mt-1'>MLflow Run: " + model_info.get('mlflow_run_id', 'N/A')[:8] + "...</div>" if model_info.get('mlflow_run_id') else ""}
+                <div class="text-right">
+                    <div class="text-sm text-gray-400 mb-2">
+                        Generated: {metadata.get('created_at', 'N/A')[:19].replace('T', ' ')}
+                    </div>
+                    {"<div class='flex items-center space-x-2'><div class='text-xs text-gray-400'><div>MLflow Exp: " + model_info.get('mlflow_experiment_id', 'N/A') + "</div><div class='font-mono'>Run: " + model_info.get('mlflow_run_id', 'N/A')[:12] + "...</div></div><a href='" + config.get('mlflow_tracking_uri', 'http://localhost:5000') + "/#/experiments/" + model_info.get('mlflow_experiment_id', '0') + "/runs/" + model_info.get('mlflow_run_id', '') + "' target='_blank' class='px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded transition flex items-center space-x-1'><svg class='w-3 h-3' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14'/></svg><span>View in MLflow</span></a></div>" if model_info.get('mlflow_run_id') else ""}
                 </div>
             </div>
 
@@ -351,8 +354,8 @@ def generate_dashboard():
                     <strong>This answers:</strong> "At X% recall, how many frauds did we detect?"
                 </div>
 
-                <!-- Recall Target Cards -->
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+                <!-- Recall Target Cards with Cost-Benefit Analysis -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     <template x-for="target in recallTargets" :key="target.target_recall">
                         <div class="border rounded-lg p-5 hover:shadow-md transition"
                              :class="target.target_recall >= 0.95 ? 'border-green-300 bg-green-50' :
@@ -361,7 +364,7 @@ def generate_dashboard():
                             <div class="flex items-baseline justify-between mb-3">
                                 <div>
                                     <span class="text-2xl font-bold" x-text="(target.target_recall * 100).toFixed(0) + '%'"></span>
-                                    <span class="text-gray-600 text-sm ml-2">Recall</span>
+                                    <span class="text-gray-600 text-sm ml-2">Recall Target</span>
                                 </div>
                                 <span class="px-2 py-0.5 bg-gray-100 text-gray-700 rounded text-xs font-mono"
                                       x-text="'θ=' + target.threshold.toFixed(4)">
@@ -370,57 +373,87 @@ def generate_dashboard():
 
                             <div class="space-y-2 text-sm">
                                 <div class="flex justify-between">
-                                    <span class="text-gray-600">Detected</span>
+                                    <span class="text-gray-600">Fraud Detected</span>
                                     <span class="font-semibold text-green-600" x-text="target.fraud_detected.toLocaleString()"></span>
                                 </div>
                                 <div class="flex justify-between">
-                                    <span class="text-gray-600">Missed</span>
+                                    <span class="text-gray-600">Fraud Missed</span>
                                     <span class="font-semibold text-red-600" x-text="target.fraud_missed.toLocaleString()"></span>
                                 </div>
                                 <div class="flex justify-between">
-                                    <span class="text-gray-600">Alerts</span>
+                                    <span class="text-gray-600">Total Alerts</span>
                                     <span class="font-semibold text-blue-600" x-text="target.total_alerts.toLocaleString()"></span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">False Alarms</span>
+                                    <span class="font-semibold text-orange-600" x-text="target.false_alarms.toLocaleString()"></span>
                                 </div>
                                 <div class="flex justify-between">
                                     <span class="text-gray-600">Precision</span>
                                     <span class="font-semibold text-purple-600" x-text="target.precision_pct.toFixed(2) + '%'"></span>
                                 </div>
-                                <div class="flex justify-between text-xs pt-2 border-t">
-                                    <span class="text-gray-500">Alerts/1000</span>
-                                    <span class="font-semibold" x-text="target.alerts_per_1000_txns.toFixed(1)"></span>
+                                <div class="flex justify-between text-xs pt-2 border-t border-gray-300">
+                                    <span class="text-gray-500">Alert Rate</span>
+                                    <span class="font-semibold" x-text="target.alerts_per_1000_txns.toFixed(0) + '/1000'"></span>
                                 </div>
                             </div>
                         </div>
                     </template>
                 </div>
 
-                <!-- Comparison Table -->
-                <h3 class="text-lg font-bold text-gray-900 mb-3">Detailed Comparison</h3>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-sm">
-                        <thead class="bg-gray-700 text-white">
-                            <tr>
-                                <th class="px-4 py-2 text-left">Recall</th>
-                                <th class="px-4 py-2 text-right">Threshold</th>
-                                <th class="px-4 py-2 text-right">Detected</th>
-                                <th class="px-4 py-2 text-right">Missed</th>
-                                <th class="px-4 py-2 text-right">Alerts</th>
-                                <th class="px-4 py-2 text-right">Precision</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y">
-                            <template x-for="target in recallTargets" :key="target.target_recall">
-                                <tr class="hover:bg-gray-50">
-                                    <td class="px-4 py-2 font-semibold" x-text="(target.target_recall * 100).toFixed(0) + '%'"></td>
-                                    <td class="px-4 py-2 text-right text-gray-600 font-mono text-xs" x-text="target.threshold.toFixed(4)"></td>
-                                    <td class="px-4 py-2 text-right font-semibold text-green-600" x-text="target.fraud_detected.toLocaleString()"></td>
-                                    <td class="px-4 py-2 text-right font-semibold text-red-600" x-text="target.fraud_missed.toLocaleString()"></td>
-                                    <td class="px-4 py-2 text-right font-semibold text-blue-600" x-text="target.total_alerts.toLocaleString()"></td>
-                                    <td class="px-4 py-2 text-right font-semibold text-purple-600" x-text="target.precision_pct.toFixed(2) + '%'"></td>
-                                </tr>
-                            </template>
-                        </tbody>
-                    </table>
+                <!-- Cost-Benefit Analysis -->
+                <div class="mt-8 bg-amber-50 border-l-4 border-amber-500 p-6 rounded">
+                    <h3 class="text-lg font-bold text-gray-900 mb-4 flex items-center">
+                        <svg class="w-5 h-5 mr-2 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        Cost-Benefit Analysis
+                    </h3>
+                    <p class="text-sm text-gray-700 mb-4">
+                        <strong>Assumptions:</strong> Avg fraud loss: ${config.get('avg_fraud_loss', 0):.0f},
+                        Investigation cost: ${config.get('investigation_cost', 0):.0f}/alert,
+                        Recovery rate: {config.get('fraud_recovery_rate', 0)*100:.0f}%
+                    </p>
+
+                    <template x-for="(cb, index) in costBenefit" :key="index">
+                        <div class="mb-4 p-4 bg-white rounded border" :class="cb.net_benefit < 0 ? 'border-red-300' : 'border-green-300'">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="font-bold text-lg" x-text="(cb.target_recall * 100).toFixed(0) + '% Recall'"></span>
+                                <span class="px-3 py-1 rounded text-sm font-semibold"
+                                      :class="cb.net_benefit < 0 ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'"
+                                      x-text="'ROI: ' + cb.roi_pct.toFixed(0) + '%'"></span>
+                            </div>
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+                                <div>
+                                    <div class="text-gray-600 text-xs">Fraud Prevented</div>
+                                    <div class="font-semibold text-green-600" x-text="'$' + Math.round(cb.fraud_prevented).toLocaleString()"></div>
+                                </div>
+                                <div>
+                                    <div class="text-gray-600 text-xs">Investigation Cost</div>
+                                    <div class="font-semibold text-orange-600" x-text="'$' + Math.round(cb.investigation_cost).toLocaleString()"></div>
+                                </div>
+                                <div>
+                                    <div class="text-gray-600 text-xs">Fraud Losses (Missed)</div>
+                                    <div class="font-semibold text-red-600" x-text="'$' + Math.round(cb.fraud_losses).toLocaleString()"></div>
+                                </div>
+                                <div>
+                                    <div class="text-gray-600 text-xs font-bold">NET BENEFIT</div>
+                                    <div class="font-bold text-lg" :class="cb.net_benefit < 0 ? 'text-red-600' : 'text-green-600'"
+                                         x-text="'$' + Math.round(cb.net_benefit).toLocaleString()"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+
+                    <div class="mt-4 p-3 rounded text-sm"
+                         :class="costBenefit.some(cb => cb.net_benefit >= 0) ? 'bg-green-50 border border-green-200 text-green-800' : 'bg-red-50 border border-red-200 text-red-800'">
+                        <template x-if="costBenefit.some(cb => cb.net_benefit >= 0)">
+                            <div><strong>✅ Positive ROI Found:</strong> Some thresholds show positive net benefit. Review the cost-benefit breakdown above to select the optimal threshold for your business case.</div>
+                        </template>
+                        <template x-if="!costBenefit.some(cb => cb.net_benefit >= 0)">
+                            <div><strong>⚠️ Warning:</strong> All thresholds show negative ROI. Investigation costs exceed fraud prevention benefits. Consider improving features, getting more data, or using a different modeling approach.</div>
+                        </template>
+                    </div>
                 </div>
             </div>
         </div>
@@ -542,6 +575,7 @@ def generate_dashboard():
                     {{ id: 'visualizations', name: 'Visualizations' }}
                 ],
                 recallTargets: {json.dumps(recall_targets)},
+                costBenefit: {json.dumps(cost_benefit)},
                 thresholdData: {json.dumps(thresholds)},
                 thresholdLimit: 20,
                 sortColumn: 'threshold',
